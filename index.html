@@ -755,7 +755,7 @@ function apri(D0,tab){
  const T=[...qq('.tabs button')];T.forEach((b,i)=>{b.onclick=()=>mostra(b.dataset.t);b.onkeydown=e=>{const j=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(j){const n=T[(i+j+T.length)%T.length];n.focus();mostra(n.dataset.t)}}});
  $('leggi').insertAdjacentHTML('afterend',`<p id="arriva"${st.finito&&attende(D)?'':' hidden'}>Quando arrivi in fondo al racconto, la cartolina si completa.</p>`);qq('#f-fatto .gr')[0].insertAdjacentHTML('beforebegin',avvisoT(D));
  lega();disegna();mostra(quale);ritorno()}
-$('giu').onclick=()=>scrollTo({top:innerHeight*.8,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});addEventListener('scroll',()=>$('giu').classList.toggle('via-di-qui',scrollY>40),{passive:true});
+$('giu').onclick=()=>scrollBy({top:innerHeight*.8,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});const inFondo=()=>$('giu').classList.toggle('via-di-qui',scrollY+innerHeight>=document.documentElement.scrollHeight-40);addEventListener('scroll',inFondo,{passive:true});addEventListener('resize',inFondo);new ResizeObserver(inFondo).observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)alRitorno();if(!document.hidden&&visti!==oggi()&&!['caso','premio'].includes(document.body.dataset.v))vai()});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,CH}));
 const via=d=>{S=sano(d?.CH===CH&&d.S)||sano(leggi(CH))||S;
