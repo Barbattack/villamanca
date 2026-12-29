@@ -249,7 +249,15 @@ html:has(#posta-arrivata[open]){overflow:hidden}
 #dico.vinto{background:#ffd21f;color:var(--ink);border:2px solid var(--ink);margin:8px 0 10px;border-radius:3px;font:800 24px/1.15 Outfit}
 #prova{border-left:13px solid;border-image:var(--righe) 13;padding-left:11px;background:#fff3c2}
 #vittoria{gap:44px;overflow:hidden}#vittoria p{width:130vw;margin:0 -15vw;padding:26px 0 30px;background:repeating-linear-gradient(45deg,#ffd21f 0 17px,#eab000 17px 23px);border-block:4px solid var(--ink);color:var(--ink);rotate:-9deg}#vittoria b{font-size:clamp(33px,9.6vw,62px);-webkit-text-stroke:10px #ffd21f;paint-order:stroke fill}
-#home #conto{padding:14px 18px 18px;background:#1f3f78;color:#fff4dc;font-size:15px;line-height:1.4;text-align:center}</style><script>{let attesa=[],prima=null,da=0;const spento=()=>{try{return localStorage.getItem('umami.disabled')}catch{return 0}};
+#home #conto{padding:14px 18px 18px;background:#1f3f78;color:#fff4dc;font-size:15px;line-height:1.4;text-align:center}@media(min-width:900px){
+#home .cielo{min-height:min(100vh,1500px);min-height:min(100svh,1500px)}
+#home .cielo .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:clamp(36px,5vw,90px);width:min(1180px,100% - 96px);padding:clamp(18px,3.4vh,44px) 0 clamp(14px,3vh,34px);text-align:left;align-content:center}
+#home .cielo .w>*{grid-column:1;margin-left:0;margin-right:0;justify-self:start}
+#home h1>svg{width:clamp(380px,33vw,520px);margin:0}#home .sotto{font-size:clamp(24px,2vw,31px)}#home .frase{font-size:clamp(18px,1.35vw,21px);margin:10px 0 16px;max-width:40ch;text-wrap:pretty}
+#home .voci{justify-content:flex-start;margin:12px 0 0}
+#home .cielo .w>.spiega{grid-column:2;grid-row:1/7;align-self:center;justify-self:stretch;margin:0;max-width:none;width:100%;text-align:center}
+#home .cielo .w>.striscia{grid-column:2;grid-row:1/4;align-self:end;justify-self:stretch;width:100%;max-width:470px;margin:26px 0 0}#home .cielo .w>.premi{grid-column:2;grid-row:4/7;align-self:start;justify-self:stretch;width:100%;max-width:470px;margin:14px 0 0}
+.paese{flex:none;min-height:0;max-height:none;height:auto;aspect-ratio:440/96.17;margin:0}}</style><script>{let attesa=[],prima=null,da=0;const spento=()=>{try{return localStorage.getItem('umami.disabled')}catch{return 0}};
 const manda=(che,d)=>{if(!window.umami){if(attesa.length<40)attesa.push([che,d]);return}
  try{if(che==='vista')umami.track(p=>({...p,url:'/villamanca/'+d.dove,title:d.titolo}));else umami.track(che,d)}catch{}};
 window.segna=(che,d)=>{if(spento())return;if(che==='vista'){if(d.dove===prima)return;prima=d.dove}manda(che,d)};
