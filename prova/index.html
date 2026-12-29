@@ -756,7 +756,7 @@ function telefona(quale,dopo=()=>{}){
  tra(350,()=>{ferma=campanello()});
  $('tel-si').onclick=()=>{segna(true);basta();d.classList.add('su');$('tel-t').textContent='Pronto?';d.querySelector('.tasti').innerHTML='';giu=linea();
   if(quale===1){tra(1900,()=>dico('C’è qualcuno, ma non parla.'));tra(5200,()=>{giu();giu=tututu();dico('C’era qualcuno, ma non ha parlato.<br>Ha messo giù.');solo('Riaggancia')})}
-  else{tra(1700,()=>dico('<span class="conta">«Li trovi sempre, tu.»</span>'));tra(5200,()=>dico(''));tra(6400,()=>dico('<span class="conta">«E a me, chi mi cerca?»</span>'));tra(9400,()=>{giu();giu=tututu();dico('<span class="conta">«E a me, chi mi cerca?»</span><br>Ha messo giù.');solo('Riaggancia')})}};
+  else{tra(1700,()=>dico('<span class="conta">«Tu li trovi sempre…»</span>'));tra(5200,()=>dico(''));tra(6400,()=>dico('<span class="conta">«E a me, chi mi cerca?»</span>'));tra(9400,()=>{giu();giu=tututu();dico('<span class="conta">«E a me, chi mi cerca?»</span><br>Ha messo giù.');solo('Riaggancia')})}};
  $('tel-no').onclick=()=>{segna(false);d.querySelector('.tasti').innerHTML='';dico('Squilla ancora.');tra(3600,()=>{basta();$('tel-t').textContent='Ha smesso';dico('Al bar non si è alzato nessuno.');solo('Torna al gioco')})};
  d.addEventListener('cancel',e=>{e.preventDefault();($('tel-via')||$('tel-no'))?.click()});return chiude}
 let chiudiTel=()=>{};
