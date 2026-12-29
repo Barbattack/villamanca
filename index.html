@@ -301,6 +301,13 @@ html:has(#posta-arrivata[open]){overflow:hidden}
 .festa .onda{animation:onda .75s .3s 2 ease-out}@keyframes onda{from{transform:none;opacity:1}to{transform:scale(1.75);opacity:0}}
 .festa .traccia{animation:traccia .5s .35s both}@keyframes traccia{from{opacity:0}}
 body.notte .occhiata{stroke:#ffe09a;opacity:.95;stroke-width:1.1}body.notte .croce{stroke:#c3d0ee}body.notte .appunto{fill:#fff}body.notte .scegli .cas.lib{fill:#ffffff1f}
+.coriandoli{position:absolute;inset:0;overflow:hidden;z-index:1}.coriandoli i{position:absolute;border-radius:1px;box-shadow:0 0 0 1px #33201a55;opacity:0;animation:coriandolo 3.4s cubic-bezier(.12,.72,.35,1) both}
+@keyframes coriandolo{0%{transform:none;opacity:1}32%{transform:translate(var(--x),var(--su)) rotateX(400deg) rotate(calc(var(--g)*.5));opacity:1;animation-timing-function:cubic-bezier(.45,.05,.75,.6)}85%{opacity:1}100%{transform:translate(calc(var(--x) + var(--o)),var(--giu)) rotateX(1500deg) rotate(var(--g));opacity:0}}
+#vittoria p{animation:fascia .62s cubic-bezier(.2,.9,.3,1) both}@keyframes fascia{0%{transform:translateX(-115%)}62%{transform:translateX(3%) scale(1.07)}82%{transform:translateX(-1%) scale(.98)}100%{transform:none}}
+#vittoria b{animation:botto .5s .95s cubic-bezier(.2,.8,.3,1.4)}@keyframes botto{35%{transform:scale(1.17)}}
+#vittoria b i{display:inline-block;font-style:normal;animation:salta .42s both cubic-bezier(.3,.7,.4,1)}#vittoria b i:nth-child(1){animation-delay:.18s}#vittoria b i:nth-child(2){animation-delay:.38s}#vittoria b i:nth-child(3){animation-delay:.6s}@keyframes salta{0%{transform:translateY(26px) scale(.4);opacity:0}55%{transform:translateY(-15px) scale(1.12) rotate(-3deg);opacity:1}100%{transform:none}}
+#vittoria button{position:relative;z-index:2}@media(prefers-reduced-motion:reduce){.coriandoli{display:none}}
+body.notte #vittoria :is(b,b i){animation:none}
 #home #conto{padding:14px 18px 18px;background:#1f3f78;color:#fff4dc;font-size:15px;line-height:1.4;text-align:center}</style><script>{let attesa=[],prima=null,da=0;const spento=()=>{try{return localStorage.getItem('umami.disabled')}catch{return 0}};
 const manda=(che,d)=>{if(!window.umami){if(attesa.length<40)attesa.push([che,d]);return}
  try{if(che==='vista')umami.track(p=>({...p,url:'/villamanca/'+d.dove,title:d.titolo}));else umami.track(che,d)}catch{}};
@@ -751,11 +758,16 @@ let banda=null;
 const muto=()=>!!S.posta.muto,cambiaMuto=()=>{S=sano(leggi(CH))||S;S.posta={...S.posta,muto:S.posta.muto?0:1};scrivi(CH,S)};
 function suonaRisolto(dopo,notte){if(muto())return;try{
  banda||=new(window.AudioContext||window.webkitAudioContext)();if(banda.state==='suspended')banda.resume();
- const a=banda,u=a.createGain(),t0=a.currentTime+.05;u.gain.value=.5;u.connect(a.destination);
- const nota_=(t,h,v,l,giu)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(h,t);if(giu)o.frequency.exponentialRampToValueAtTime(giu,t+.11);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0004,t+l);o.connect(g);g.connect(u);o.start(t);o.stop(t+l+.05)};
- const legno=(t,h,v,l=.7)=>{nota_(t,h,v,l);nota_(t,h*3.93,v*.22,l*.3)};   
- nota_(t0,190,.8,.2,62);nota_(t0,900,.1,.04);
- const t=t0+dopo/1000;if(notte){legno(t,329.6,.34,1.4);legno(t+.55,311.1,.34,2.4)}else[523.3,659.3,784,1046.5].forEach((h,i)=>legno(t+i*.105,h,.34-.03*i,i===3?1.1:.6))
+ const a=banda,u=a.createGain(),lim=a.createDynamicsCompressor(),t0=a.currentTime+.05;u.gain.value=1;lim.threshold.value=-12;lim.ratio.value=5;lim.release.value=.12;u.connect(lim);lim.connect(a.destination);
+ const nota_=(t,h,v,l,giu,tipo)=>{const o=a.createOscillator(),g=a.createGain();if(tipo)o.type=tipo;o.frequency.setValueAtTime(h,t);if(giu)o.frequency.exponentialRampToValueAtTime(giu,t+.11);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0004,t+l);o.connect(g);g.connect(u);o.start(t);o.stop(t+l+.05)};
+ const legno=(t,h,v,l=.7)=>{nota_(t,h,v,l);nota_(t,h*3.93,v*.3,l*.3);nota_(t,h,v*.22,l*.45,0,'triangle')};   
+ const campanella=(t,h,v,l=1.3)=>{nota_(t,h,v,l);nota_(t,h*2.76,v*.35,l*.4);nota_(t,h*5.4,v*.14,l*.2)};
+ nota_(t0,240,.9,.2,80);nota_(t0,1100,.22,.05,0,'triangle');
+ const t=t0+dopo/1000;if(notte){legno(t,329.6,.4,1.4);legno(t+.55,311.1,.4,2.4)}
+ else{ 
+  const q=.115,D5=[[0,523.3],[1,659.3],[2,784],[3,1046.5],[5,880],[6,1174.7]];for(const[i,h]of D5){legno(t+i*q,h,.42,.4);legno(t+i*q,h/2,.2,.3)}
+  const f=t+8*q;for(const h of[523.3,659.3,784,1046.5,1318.5])legno(f,h,.12,1.3);campanella(f,2093,.12,1.6);
+  [2637,2349,2093,1568,2093].forEach((h,i)=>campanella(f+.16+i*.085,h,.075,.8))}
 }catch{}}
 const TELEFONO=!!window.provaVillamanca;
 const squillo=()=>{const n=mie().length;return!TELEFONO?0:!S.posta.tel1?(n>=5?1:0):!S.posta.tel2&&n>=Math.max(9,S.posta.tel1+3)&&n>(S.posta.telu||0)?2:0};
@@ -798,8 +810,9 @@ function controllaTelefono(da){const h=location.hash;if(TELEFONO&&/^#telefono[12
 const avanti=da=>{const n=D.dieci.indexOf(da)+1;return!da?['La tua posta','']:da===SETT[0]?['Risolvi il caso appena arrivato',`«${da.titolo}»`]:n===1&&stato(da.num)!=='iniziato'?['Risolvi il primo caso','']:['Continua a giocare',`${n?`Caso ${n}: `:''}«${da.titolo}»`]};
 const PAGINE=Object.keys(VISTE).filter(h=>h!=='home');
 const prossimo=()=>[...D.dieci,...SETT.slice(0,1),...regalo(),...passati()].find(c=>!S.fatti[c.num]);
+const coriandoli=()=>'<div class="coriandoli" aria-hidden="true">'+Array.from({length:64},(_,i)=>{const r=Math.random,sx=i%2,x=(sx?-1:1)*(8+r()*88),su=-(16+r()*46);return`<i style="left:${sx?102:-2}%;top:${sx?41:57}%;--x:${x.toFixed(0)}vw;--su:${su.toFixed(0)}vh;--giu:${(62+r()*20).toFixed(0)}vh;--g:${(r()*1400-700).toFixed(0)}deg;--o:${(r()*22-11).toFixed(0)}vw;background:${['#ffd21f','#0f5e66','#d3122e','#fffdf6','#ff9438','#35b0c8'][i%6]};width:${(7+r()*6).toFixed(0)}px;height:${(12+r()*10).toFixed(0)}px;animation-delay:${(.12+r()*.28).toFixed(2)}s;animation-duration:${(2.6+r()*1.5).toFixed(2)}s"></i>`}).join('')+'</div>';
 const ATTESA=2300;let tVinto=0;const viaVinto=()=>{clearTimeout(tVinto);$('vittoria')?.remove();document.body.classList.remove('festa')};
-function vittoria(leggi){viaVinto();document.body.classList.add('festa');tVinto=setTimeout(()=>{const v=document.createElement('div');v.id='vittoria';v.innerHTML='<p aria-hidden="true"><b>Hai risolto il caso!</b></p><button>Leggi com’è andata</button>';document.body.append(v);const b=v.querySelector('button');b.onclick=()=>{viaVinto();leggi()};b.focus({preventScroll:true})},ATTESA)}
+function vittoria(leggi){viaVinto();document.body.classList.add('festa');tVinto=setTimeout(()=>{const v=document.createElement('div');v.id='vittoria';v.innerHTML=(document.body.classList.contains('notte')?'':coriandoli())+'<p aria-hidden="true"><b><i>Hai</i> <i>risolto</i> <i>il caso!</i></b></p><button>Leggi com’è andata</button>';document.body.append(v);const b=v.querySelector('button');b.onclick=()=>{viaVinto();leggi()};b.focus({preventScroll:true})},ATTESA)}
 addEventListener('pointerdown',e=>{if($('vittoria')&&!e.target.closest('#vittoria button'))viaVinto()},true);addEventListener('keydown',e=>{if(e.key==='Escape')viaVinto()});
 let alRitorno=()=>{},ultimo=0,tornaA=0;
 function vai(){viaVinto();chiudiTel();chiudiTel=()=>{};const primaDi=document.body.dataset.v;setTimeout(()=>controllaTelefono(primaDi),0);
