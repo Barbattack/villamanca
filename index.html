@@ -972,7 +972,7 @@ function apri(D0,tab){
  function tocca(q){
   if(st.finito)return;const o=chiE(q);
   if(segna||(cerca()&&!su&&!o)){if(o)return dico('!Lì c’è già una persona, e l’angolo cieco è una casella vuota.');ricorda();st.cieco=st.cieco===q?null:q;if(st.cieco&&!ciecoOk())sbaglio(D.num);st.x=st.x.filter(z=>z!==q);segna=false;disegna();if(!$('chi').hidden)scrollTo({top:innerWidth<860?P.querySelector('.testa').offsetHeight:0});return}
-  if(matita){if(o)return dico(`!Lì c’è già ${nm(o)}. Per spostarlo, spegni gli appunti.`);if(!su)return dico('!Tocca prima la persona, poi la casella.');
+  if(matita){if(o)return dico(`!Lì c’è già ${nm(o)}. Per spostare le persone, spegni gli appunti.`);if(!su)return dico('!Tocca prima la persona, poi la casella.');
    ricorda();tic(1500,.09);const i=su[0],l=st.m[q]||'';st.x=st.x.filter(z=>z!==q);if(l.includes(i)){st.m={...st.m,[q]:l.replace(i,'')};if(!st.m[q])delete st.m[q]}else st.m={...st.m,[q]:[...l+i].sort().join('')};if(!S.posta.matita){S.posta={...S.posta,matita:1};segnaPosta('matita');segnala('Prende appunti',{caso:nomeCaso(D)})}return disegna()}
   if(su){if(o&&o!==su)return dico(`!Lì c’è già ${nm(o)}.`);ricorda();if(o){delete st.pos[su];tic(330)}else{versetto(su);st.pos[su]=q;if(q!==k(...D.posti[su]))sbaglio(D.num);st.x=st.x.filter(z=>z!==q);if(st.cieco===q)st.cieco=null}su=null;return disegna()}
   if(o){su=o;return disegna(`Tocca la casella dove vuoi spostare ${nm(o)}, oppure tocca di nuovo la sua se vuoi liberarla.`)}
