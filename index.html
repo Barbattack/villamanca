@@ -287,7 +287,7 @@ html:has(#posta-arrivata[open]){overflow:hidden}
 @keyframes trema{0%,44%,100%{transform:none}2%,8%,14%,20%,26%,32%,38%{transform:rotate(-1.6deg)}5%,11%,17%,23%,29%,35%,41%{transform:rotate(1.6deg)}}@keyframes salta{0%,44%,100%{transform:none}4%,12%,20%,28%,36%{transform:translateY(-5px) rotate(-3deg)}8%,16%,24%,32%,40%{transform:translateY(1px) rotate(2deg)}}@keyframes drin{0%{opacity:0}5%,42%{opacity:1}50%,100%{opacity:0}}
 @media(min-width:900px){#telefono .bar svg{max-width:none}}
 .num{position:absolute;left:-8px;bottom:-10px;min-width:32px;height:32px;padding:0 6px;display:grid;place-items:center;border-radius:50%;background:var(--m);color:#fff;border:2.5px solid #fffdf6;font:800 18px/1 Outfit;box-shadow:0 1px 3px #0005;z-index:2}.tocca .num{bottom:-17px}
-@media(max-width:859px){[data-tab=gioca] .testa{padding:2px 0}[data-tab=gioca] .testa h1{font-size:23px}
+@media(max-width:859px){[data-v=caso] [data-tab=gioca] .testa{padding:2px 0}[data-v=caso] [data-tab=gioca] .testa h1{font-size:23px}
  #matita{min-height:40px;width:62px;font-size:12px;gap:1px}#matita svg{width:18px;height:18px}#riga{margin-bottom:3px}#riga #dico:not(.vinto){min-height:40px;padding-block:3px}}
 @media(min-width:860px),(max-height:539px){.fisso{position:relative}}
 .annuncio{position:absolute;left:0;right:0;top:calc((100% - 74px)/2);z-index:3;margin:0;translate:0 -50%;display:flex;justify-content:center;pointer-events:none;animation:ann 2.3s both}
@@ -309,7 +309,7 @@ body.notte .occhiata{stroke:#ffe09a;opacity:.95;stroke-width:1.1}body.notte .cro
 #vittoria{pointer-events:auto;cursor:pointer}#vittoria button{position:relative;z-index:2}@media(prefers-reduced-motion:reduce){.coriandoli{display:none}}
 body.notte #vittoria :is(b,b i){animation:none}
 #musica{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--m);color:#fff}#musica svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#musica[aria-pressed=true] .no{display:none}#musica[aria-pressed=false]{background:#fffdf6;color:var(--gr);box-shadow:inset 0 0 0 1.5px var(--gr)}
-@media(max-width:859px){[data-tab=gioca] #musica{width:38px;height:38px}}
+@media(max-width:859px){[data-v=caso] [data-tab=gioca] #musica{width:38px;height:38px}}
 .accusa #chi~*,.accusa #matita{display:none}.accusa #riga #dico{border-radius:0 0 3px 3px}
 .notturna{background:#0e1b38;color:#e6ecfb}section.notturna{margin:0 0 18px;padding:15px 14px 16px;border-radius:3px}section.notturna h2{color:#ffd257;font-size:25px;margin:0 0 11px}section.notturna .ti :is(b,small){color:#e6ecfb}.striscia.arrivata.notturna{background:#0e1b38}.striscia.notturna :is(b,small){color:#e6ecfb}
 #home #conto{padding:14px 18px 18px;background:#1f3f78;color:#fff4dc;font-size:15px;line-height:1.4;text-align:center}</style><script>{let attesa=[],prima=null,da=0;const spento=()=>{try{return localStorage.getItem('umami.disabled')}catch{return 0}};
@@ -992,7 +992,7 @@ function apri(D0,tab){
  $('leggi').insertAdjacentHTML('afterend',`<p id="arriva"${st.finito&&attende(D)?'':' hidden'}>Quando arrivi in fondo al racconto, la cartolina si completa.</p>`);qq('#f-fatto .gr')[0].insertAdjacentHTML('beforebegin',avvisoT(D));
  lega();disegna();mostra(quale);tastoMusica(D);avviaMusica(D.luogo);ritorno()}
 $('giu').onclick=()=>scrollBy({top:innerHeight*.8,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});const inFondo=()=>$('giu').classList.toggle('via-di-qui',scrollY+innerHeight>=document.documentElement.scrollHeight-40);addEventListener('scroll',inFondo,{passive:true});addEventListener('resize',inFondo);new ResizeObserver(inFondo).observe(document.body);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)alRitorno();if(!document.hidden&&(visti!==oggi()||notteNuova()&&!document.querySelector('.notturna'))&&!['caso','premio'].includes(document.body.dataset.v))vai()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)alRitorno();if(!document.hidden&&(visti!==oggi()||notteNuova()&&['home','cartoline'].includes(document.body.dataset.v)&&!document.querySelector('.notturna'))&&!['caso','premio'].includes(document.body.dataset.v))vai()});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,CH}));
 const via=d=>{S=sano(d?.CH===CH&&d.S)||sano(leggi(CH))||S;
  
