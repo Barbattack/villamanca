@@ -574,6 +574,14 @@ small.narra{font-style:italic}.coda.mano{font-size:19px;line-height:1.1}#frase .
 #cade{position:fixed;inset:0;z-index:13;overflow:hidden;pointer-events:none}#cade i{position:absolute;top:-30px;width:1em;height:1em;opacity:.95;animation:cade-giu 5s linear both}
 #cade.neve i{border-radius:50%;background:#fff;box-shadow:0 0 0 1px #b9cde4,0 1px 3px #27457f66}#cade.stelle i{width:1.5em;height:1.5em;background:#ffb938;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 @keyframes cade-giu{80%{opacity:.95}to{transform:translate(var(--dx),108vh) rotate(160deg);opacity:0}}@media(prefers-reduced-motion:reduce){#cade{display:none}}
+body.capodanno #home .cielo{position:relative;isolation:isolate;background:radial-gradient(circle at 23px 31px,#fff 1px,#0000 1.7px) 0 0/190px 170px,radial-gradient(circle at 121px 97px,#ffe9a8 1.2px,#0000 2px) 0 0/230px 210px,radial-gradient(circle at 67px 143px,#cfe0ff .8px,#0000 1.5px) 0 0/150px 190px,radial-gradient(circle at 170px 12px,#fff .7px,#0000 1.3px) 0 0/270px 130px,linear-gradient(#0a1530,#1a3366 58%,#3d5a94)}
+body.capodanno #home .frase{color:#fffdf6;text-shadow:0 1px 4px #0a1530,0 0 2px #0a1530}
+body.capodanno #home .principale{border-color:#fffdf6;box-shadow:0 5px 0 #0a1530}
+body.capodanno #home .abitanti{background:#fffdf6}
+#fuochi{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none;transition:background-color .8s,z-index 0s .8s}
+#fuochi.davanti{z-index:5;background:#0a1530b8;transition:background-color .8s}
+#capo-festa circle{animation:capo-luce 1.8s steps(1) infinite}#capo-festa circle:nth-of-type(odd){animation-delay:-.9s}
+@keyframes capo-luce{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){#capo-festa circle{animation:none}}
 .aerea:has(.ora[href="#caso-141"]){border-image:repeating-linear-gradient(-45deg,#3b2a8a 0 9px,#fffdf6 9px 18px,#ffb938 18px 27px,#fffdf6 27px 36px) 7}.aerea:has(.ora[href="#caso-142"]),.aerea:has(.ora[href="#caso-143"]){border-image:repeating-linear-gradient(-45deg,#d3122e 0 9px,#fffdf6 9px 18px,#1f8a4c 18px 27px,#fffdf6 27px 36px) 7}#home h1.testata>svg{width:min(100%,326px);overflow:visible}#home .sotto.disegnato{height:0;margin:0;overflow:hidden}@media(max-width:899px){#home .cielo .w:has(.testata){padding-top:5px}#home .testata~.frase{margin:9px auto 6px}}@media(min-width:900px){#home h1.testata>svg{width:clamp(360px,30vw,470px)}}#home #conto{padding:14px 18px 18px;background:#1f3f78;color:#fff4dc;font-size:15px;line-height:1.4;text-align:center}</style><script>{let attesa=[],prima=null,da=0;const spento=()=>{try{return localStorage.getItem('umami.disabled')}catch{return 0}};
 const manda=(che,d)=>{if(!window.umami){if(attesa.length<40)attesa.push([che,d]);return}
  try{if(che==='vista')umami.track(p=>({...p,url:'/villamanca/'+d.dove,title:d.titolo}));else umami.track(che,d)}catch{}};
@@ -1000,6 +1008,7 @@ const quando = {
     cartelloHome();
     invitoAVotare();
     abitanti();
+    capodanno();
   },
   
   paginaScritta(h) {
@@ -2313,6 +2322,249 @@ function cadeFesta(c) {
   document.body.appendChild(d);
   fineFesta = setTimeout(fermaFesta, 7500);
 }
+const CAPO_COLORI = ['#ffd21f', '#ff4f6d', '#2cc0b3', '#fffdf6', '#ff8a3c', '#7fbdf0'];
+const CAPO_FORME = ['palla', 'anello', 'stella', 'salice', 'cuore', 'palla'];
+const CAPO_TANTE = 480;
+const capoTinte = [];
+let capoTela = null, capoGiro = 0, capoSveglia = 0, capoOra = 0, capoPoi = 0, capoSalva = 0;
+let capoPrimaVolta = true, capoGranFinale = false, capoScintille = [], capoRazzi = [], capoLampi = [];
+const capoScuro = (c, q) => '#' + [16, 28, 66].map((blu, i) => Math.round(parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) * (1 - q) + blu * q)
+  .toString(16).padStart(2, '0')).join('');
+function capoColore(e, k, v, i) {
+  if (k === 'fill' && v === '#ffd257' && e.tagName === 'circle') return '#fff4dc';
+  if (k === 'fill' && v === '#3a5488') return i % 3 ? '#ffd257' : '#22355f';
+  return capoScuro(v, e.closest('#piazza') ? .32 : .52);
+}
+function capoSera(si) {
+  if (!si) {
+    for (const [e, k, v] of capoTinte.splice(0)) e.setAttribute(k, v);
+    return;
+  }
+  if (capoTinte.length) return;
+  document.querySelectorAll('#home .paese [fill^="#"],#home .paese [stroke^="#"]').forEach((e, i) => {
+    for (const k of ['fill', 'stroke']) {
+      const v = e.getAttribute(k);
+      if (!/^#[0-9a-f]{6}$/i.test(v || '')) continue;
+      capoTinte.push([e, k, v]);
+      e.setAttribute(k, capoColore(e, k, v, i));
+    }
+  });
+}
+function capoCartello(si) {
+  $('capo-festa')?.remove();
+  const svg = document.querySelector('#home .testata svg');
+  if (!si || !svg) return;
+  const passo = 324 / 8;
+  let filo = 'M8 4', luci = '';
+  for (let i = 0; i < 8; i++) {
+    const x = 8 + i * passo;
+    filo += `Q${x + passo / 2} 14 ${x + passo} 4`;
+    
+    luci += [.25, .5, .75].map((t, j) => `<circle cx="${(x + passo * t).toFixed(1)}" cy="${(4 + 20 * t * (1 - t) + 2.6).toFixed(1)}" r="3.3"`
+      + ` fill="${CAPO_COLORI[(i * 3 + j) % 5]}" stroke="#33201a" stroke-width="1"/>`).join('');
+  }
+  svg.insertAdjacentHTML('beforeend', `<g id="capo-festa" aria-hidden="true"><path d="${filo}" fill="none" stroke="#33201a" stroke-width="1.4"/>${luci}`
+    + '<g transform="rotate(5 280 12)"><rect x="229" y="1" width="103" height="27" rx="4" fill="#ff4f6d" stroke="#33201a" stroke-width="3"/>'
+    + '<rect x="233.5" y="5.5" width="94" height="18" rx="2" fill="none" stroke="#fffdf6" stroke-width="1.2"/>'
+    + '<text x="280.5" y="20.6" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="16.5" fill="#fffdf6">Buon 2027!</text></g></g>');
+}
+const capoFermo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const capoCaso = (a, b) => a + Math.random() * (b - a);
+function capoMisura() {
+  const c = capoTela.parentNode, l = c.clientWidth, a = c.clientHeight;
+  const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.6e6 / (l * a || 1)));
+  if (capoTela.width !== Math.round(l * d) || capoTela.height !== Math.round(a * d)) {
+    capoTela.width = Math.round(l * d);
+    capoTela.height = Math.round(a * d);
+  }
+  const x = capoTela.getContext('2d');
+  x.setTransform(d, 0, 0, d, 0, 0);
+  return { x, l, a };
+}
+function capoSpinta(forma, i, n) {
+  const g = i / n * Math.PI * 2;
+  if (forma === 'anello') return [Math.cos(g), Math.sin(g)];
+  if (forma === 'stella') {
+    const r = .45 + .55 * Math.abs(Math.cos(g * 2.5));
+    return [Math.sin(g) * r, -Math.cos(g) * r];
+  }
+  if (forma === 'cuore') {
+    return [Math.sin(g) ** 3, -(13 * Math.cos(g) - 5 * Math.cos(2 * g) - 2 * Math.cos(3 * g) - Math.cos(4 * g)) / 16];
+  }
+  const r = Math.sqrt(Math.random()) * (forma === 'salice' ? .8 : 1), q = Math.random() * Math.PI * 2;
+  return [Math.cos(q) * r, Math.sin(q) * r];
+}
+function capoScoppio(r) {
+  const n = Math.min(r.forma === 'palla' ? 90 : 60, CAPO_TANTE - capoScintille.length);
+  const salice = r.forma === 'salice';
+  for (let i = 0; i < n; i++) {
+    const [dx, dy] = capoSpinta(r.forma, i, n);
+    const vita = capoCaso(.75, 1.15) * (salice ? 105 : 62);
+    capoScintille.push({
+      x: r.x, y: r.y, vx: dx * r.forza, vy: dy * r.forza, vita, tutta: vita,
+      c: r.forma === 'palla' && i % 3 === 0 ? r.c2 : r.c, peso: salice ? .05 : .028, freno: salice ? .972 : .955, coda: salice ? 8 : 6,
+    });
+  }
+  capoLampi.push({ x: r.x, y: r.y, r: r.forza * 34, c: r.c, vita: 1 });
+}
+const capoDavanti = () => capoTela.classList.contains('davanti');
+function capoCielo(l, a) {
+  if (capoDavanti()) return [scrollY + 40, scrollY + Math.min(a, innerHeight) * .55];
+  if (l >= 900) return [a * .07, a * .5];
+  const su = capoTela.getBoundingClientRect().top, paese = document.querySelector('#home .paese').getBoundingClientRect();
+  const sotto = [document.querySelector('#home .cielo .w').getBoundingClientRect().bottom - su + 30, paese.top - su + paese.height * .3];
+  return sotto[1] - sotto[0] > 50 && Math.random() < .55 ? sotto : [24, $('gioca').getBoundingClientRect().top - su - 10];
+}
+function capoRazzo(l, a) {
+  const i = Math.floor(Math.random() * CAPO_FORME.length), c = Math.floor(Math.random() * CAPO_COLORI.length);
+  const raggio = Math.min(l, 760) * (capoDavanti() ? capoCaso(.32, .48) : capoCaso(.2, .3)), fin = capoCaso(...capoCielo(l, a));
+  capoRazzi.push({
+    x: l * capoCaso(.12, .88), y: Math.max(a - Math.min(150, a * .22), fin + 90), fin, vx: capoCaso(-.5, .5),
+    forma: CAPO_FORME[i], forza: raggio / 22, c: CAPO_FORME[i] === 'salice' ? '#ffd21f' : CAPO_COLORI[c], c2: CAPO_COLORI[(c + 3) % 6],
+  });
+}
+function capoLancia(t, l, a) {
+  if (!capoPoi) capoPoi = t + 500;
+  if (t < capoPoi || scrollY > a * .8) return;
+  if (document.querySelector('dialog[open],#telefono')) {
+    capoPoi = t + 400;
+    return;
+  }
+  capoTela.classList.toggle('davanti', capoSalva > 0 || capoDavanti());
+  capoRazzo(l, a);
+  capoPoi = t + (capoSalva > 1 ? capoCaso(260, 560) : capoCaso(2800, 6500));
+  capoSalva--;
+}
+function capoMuovi(dt, x) {
+  capoRazzi = capoRazzi.filter(r => {
+    const y = r.y;
+    r.y -= Math.max(3, (r.y - r.fin) * .09) * dt;
+    r.x += r.vx * dt;
+    x.globalAlpha = .9;
+    x.strokeStyle = '#ffe9a8';
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(r.x - r.vx * 3, y + 9);
+    x.lineTo(r.x, r.y);
+    x.stroke();
+    if (r.y > r.fin + 4) return true;
+    capoScoppio(r);
+    return false;
+  });
+  capoScintille = capoScintille.filter(s => {
+    const f = s.freno ** dt;
+    s.vx *= f;
+    s.vy = s.vy * f + s.peso * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vita -= dt;
+    const q = s.vita / s.tutta;
+    
+    x.globalAlpha = Math.max(0, Math.min(1, q * 1.6)) * (q < .35 && Math.random() < .4 ? .35 : 1);
+    x.strokeStyle = s.c;
+    x.lineWidth = 1.6 + q * 1.8;
+    x.beginPath();
+    x.moveTo(s.x - s.vx * s.coda, s.y - s.vy * s.coda);
+    x.lineTo(s.x, s.y);
+    x.stroke();
+    return s.vita > 0;
+  });
+}
+function capoAloni(dt, x) {
+  capoLampi = capoLampi.filter(o => {
+    const g = x.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
+    g.addColorStop(0, o.c);
+    g.addColorStop(1, 'transparent');
+    x.globalAlpha = .26 * o.vita;
+    x.fillStyle = g;
+    x.fillRect(o.x - o.r, o.y - o.r, o.r * 2, o.r * 2);
+    o.vita -= .045 * dt;
+    return o.vita > 0;
+  });
+}
+function capoFotogramma(t) {
+  capoGiro = 0;
+  if ($('home').hidden || document.hidden || !capoTela) return capoFerma();
+  const dt = Math.min(48, t - (capoOra || t)) / 16.7;
+  capoOra = t;
+  const { x, l, a } = capoMisura();
+  capoLancia(t, l, a);
+  x.clearRect(0, 0, l, a);
+  x.globalCompositeOperation = 'lighter';
+  x.lineCap = 'round';
+  capoAloni(dt, x);
+  capoMuovi(dt, x);
+  if (capoSalva <= 0 && !capoRazzi.length && !capoScintille.length) capoTela.classList.remove('davanti');
+  capoGiro = requestAnimationFrame(capoFotogramma);
+}
+function capoDisegnati() {
+  const { x, l, a } = capoMisura();
+  x.clearRect(0, 0, l, a);
+  x.lineCap = 'round';
+  
+  const tetti = (a - document.querySelector('#home .paese').clientHeight) / a;
+  [[.2, .5, 0, 'stella'], [.8, .9, 1, 'anello'], [.52, .25, 2, 'cuore']].forEach(([px, su, c, forma]) => {
+    const r = Math.min(l, 620) * .16, py = tetti - su * r / a;
+    x.strokeStyle = x.fillStyle = CAPO_COLORI[c];
+    for (let i = 0; i < 28; i++) {
+      const [dx, dy] = capoSpinta(forma, i, 28);
+      x.globalAlpha = .75;
+      x.lineWidth = 1.6;
+      x.beginPath();
+      x.moveTo(l * px + dx * r * .55, a * py + dy * r * .55);
+      x.lineTo(l * px + dx * r, a * py + dy * r);
+      x.stroke();
+      x.beginPath();
+      x.arc(l * px + dx * r, a * py + dy * r, 2, 0, 7);
+      x.fill();
+    }
+  });
+}
+function capoFerma() {
+  cancelAnimationFrame(capoGiro);
+  capoGiro = capoOra = capoPoi = 0;
+  capoScintille = [];
+  capoRazzi = [];
+  capoLampi = [];
+  capoTela?.getContext('2d').clearRect(0, 0, 1e5, 1e5);
+  capoTela?.classList.remove('davanti');
+}
+function capoSpegni() {
+  capoFerma();
+  capoTela?.remove();
+  capoTela = null;
+}
+function capoAccendi() {
+  if (!capoTela) {
+    capoTela = document.createElement('canvas');
+    capoTela.id = 'fuochi';
+    capoTela.setAttribute('aria-hidden', 'true');
+    document.querySelector('#home .cielo').prepend(capoTela);
+  }
+  if ($('home').hidden || document.hidden) return capoFerma();
+  if (capoFermo()) return capoDisegnati();
+  if (capoPrimaVolta || capoGranFinale) capoSalva = capoGranFinale ? 32 : 12;
+  capoPrimaVolta = capoGranFinale = false;
+  if (!capoGiro) capoGiro = requestAnimationFrame(capoFotogramma);
+}
+function capodanno() {
+  const g = oggi(), festa = g >= '2026-12-31' && g <= '2027-01-06';
+  document.body.classList.toggle('capodanno', festa);
+  capoSera(festa);
+  capoCartello(festa);
+  clearTimeout(capoSveglia);
+  if (festa) {
+    const d = new Date();
+    capoSveglia = setTimeout(() => {
+      capoGranFinale = g === '2026-12-31' && oggi() === '2027-01-01';
+      capodanno();
+    }, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d + 300);
+  }
+  festa && g <= '2027-01-01' ? capoAccendi() : capoSpegni();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.body.classList.contains('capodanno')) capodanno();
+});
 const GENTE={"Alfredo": ["quello del giornale", "Legge il giornale ad alta voce, dai necrologi in poi, anche se non gliel’ha chiesto nessuno.", {"127": "Di cambiare gli occhiali non vuole sentir parlare, così il giornale lo legge con il binocolo, da un capo all’altro del bar.", "129": "Nei cruciverba, secondo lui, ogni parola è un fiume."}], "Bruno": ["quello che aggiusta tutto", "Se vede una cosa rotta ci deve mettere le mani per forza.", {"105": "Ha riparato il cartello «Silenzio» della biblioteca, con quattro viti nuove. È venuto giù con un pezzo di muro.", "123": "Gli sono morti i gerani di Loredana, e di notte li ha cambiati con quelli di plastica. È convinto che lei non lo sappia.", "131": "Ha avvitato un naso di ottone al busto del sindaco, e tutte le mattine passa a vedere se è ancora attaccato.", "139": "All’oroscopo ci crede. Una mattina c’era scritto di non toccare niente, ed è rimasto tutto il giorno seduto sulle mani. A pranzo l’ha imboccato Alfredo.", "143": "È andato in giro con la tonaca di don Primo, e una signora l’ha fatto entrare a benedire la casa. Lui le ha guardato la caldaia, che adesso non va più."}], "Carla": ["quella del cruciverba", "Va in giro con un cruciverba in mano, e finché non l’ha finito non è contenta.", {"129": "Per finirlo in pace se n’è andata al largo su un materassino. È durata mezz’ora, e adesso ogni pomeriggio ci vanno tutti, si attaccano al bordo e litigano sulle parole."}], "Dario": ["quello dei documentari", "Quello che sente nei documentari poi vuole vederlo dal vero. I gialli invece li comincia dalla fine.", {"104": "Un giallo senza l’ultima pagina l’ha letto tutto in tre giorni, e l’assassino l’ha capito da solo.", "127": "Aspettava di vedere un’upupa. Gli si è posata sulla testa, e l’hanno vista tutti tranne lui.", "124": "È andato in città a sentire una conferenza sulle anguille. Ha offerto la torta di Elena a tutto lo scompartimento, e ha viaggiato da solo.", "138": "Giosuè dormiva in biblioteca, e lui ha pensato che fosse in letargo. L’ha coperto di foglie secche fino al naso, come si fa con i ricci."}], "Elena": ["quella delle torte", "Fa torte per tutti e le porta dappertutto. Com’è che vengono, nessuno ha il coraggio di dirglielo.", {"101": "Al bar ha appeso una cartolina con due francobolli, e si chiede ancora perché siano due.", "124": "È convinta che in treno la sua torta l’abbiano lasciata tutta a Dario per educazione.", "128": "Ogni lunedì porta una torta nuova da Nunzio, il martedì è già sparita, e lei è contentissima.", "138": "Una torta le è rimasta in forno tutto il pomeriggio. L’hanno assaggiata in quattro, e nessuno ha sentito la differenza."}], "Fulvio": ["il barista", "Al bar decide lui che cosa si ordina: gli chiedi una cosa e te ne porta un’altra.", {"130": "Quando è toccato a lui scegliere gli è venuto il panico. «Faccia lei», ha detto al cuoco, e gli è arrivata una camomilla.", "143": "Ha scaldato i vestiti di tutti vicino alla stufa del chiosco. Poi li ha ridati come fa al bar: a ognuno quelli di un altro."}], "Giosuè": ["quello a dieta", "Il dottore lo tiene a dieta, quindi mangia di nascosto. Se sparisce qualcosa di buono si girano tutti verso di lui.", {"102": "Per due gusti con la panna ha fatto sparire il fischietto di Ottavio, che fischiava ogni volta che lui si avvicinava ai gelati.", "125": "Per una settimana è andato in chiesa tutte le mattine. Sui gradini c’era lo zucchero.", "129": "Adesso nuota ogni pomeriggio, attaccato al suo materassino. Il dottore dice che non l’ha mai visto nuotare tanto.", "132": "È rimasto chiuso in un armadio dell’albergo con una teglia di lasagne, per non farsi vedere dal dottore.", "135": "Ha accorciato il metro con cui il dottore gli misura la pancia, e la pancia è venuta più grande.", "137": "Ha scambiato il confessionale per un banco di Nunzio, e alla grata ha chiesto due etti di mortadella. Gli sono toccate dieci avemarie.", "138": "Dario l’ha coperto di foglie secche in biblioteca, e il dottore ha detto di lasciarlo dormire."}], "Iolanda": ["la postina", "Le cartoline le legge tutte prima di consegnarle. Dice che lo fa per controllare l’indirizzo.", {"101": "Su una cartolina ha attaccato un francobollo in più, proprio sopra la riga che parlava male della torta di Elena.", "132": "Ha fermato un treno per sapere come andava a finire una cartolina di Tosca.", "142": "Ha fatto il giro della posta sull’asino del presepe, così leggeva le cartoline da seduta. A piedi, leggendo, andava a sbattere contro i lampioni."}], "Loredana": ["quella dell’edicola", "Legge tutto prima di venderlo, giornali e libri, tanto in edicola il tempo non le manca.", {"104": "Conosce Dario da quando era piccolo. Gli ha tolto l’ultima pagina di un giallo, così per una volta l’ha letto dall’inizio.", "123": "Sa benissimo che i suoi gerani sono di plastica. Li annaffia lo stesso, perché così Bruno passa tutti i giorni e le compra il giornale.", "139": "Ha ricopiato a mano un oroscopo intero, tutto uguale tranne la riga di Bruno: «Oggi non toccate niente»."}], "Matilde": ["la bibliotecaria", "Parla così piano che non la sente nessuno, e gli errori non li sopporta.", {"126": "Ha corretto in rosso tutto il libro dei saluti dell’albergo, e sotto ogni saluto ci ha messo il voto.", "130": "Chiede sempre un tè e le arriva sempre una camomilla."}], "Nunzio": ["quello degli alimentari", "Taglia il prosciutto e chiede: «È un etto e mezzo, lascio?». In tanti anni nessuno gli ha mai detto di no.", {"103": "Sbaglia tutti i conti, e ci rimette sempre lui. «Mica posso far pagare tutto agli amici.»", "131": "Il prosciutto adesso lo pesa con il naso di marmo del primo sindaco, che è quasi due etti.", "136": "D’inverno vende le arance in piazza, con il megafono.", "137": "Ha comprato il rotolo dei numeretti, perché in negozio litigavano sempre su chi era arrivato prima.", "141": "Una mattina sul calendario del bar mancava il 6 gennaio, e lui non sapeva se era festa. Nel dubbio ha aperto e chiuso il negozio per un’ora."}], "Ottavio": ["il bagnino", "Fa il bagnino da trent’anni e non è mai entrato in acqua. Dice che da fuori si vede meglio.", {"128": "Tiene fermi gli ombrelloni con le torte di Elena. Non si muovono nemmeno con la burrasca.", "133": "Sta imparando a nuotare in biblioteca, a pancia in giù sullo sgabello con le rotelle. Alla decima lezione bisogna entrare in acqua, e lui ricomincia dalla prima.", "143": "Al bagno di Santo Stefano è rimasto a riva a contare gli altri. C’erano tutti. I vestiti sono spariti dietro di lui."}], "Primo": ["il parroco", "È contento quando le cose restano dove sono.", {"125": "Ha rovesciato lo zucchero sui gradini ghiacciati della chiesa, perché pensava fosse sale. A mezzogiorno stava ancora aspettando che si sciogliesse.", "137": "Per confessarsi adesso ci vuole il numeretto. Quando tocca al prossimo, lui tira fuori la testa dalla tenda e grida il numero.", "142": "A Natale ha fatto il presepe vivente al parco. L’asino l’ha lasciato a Iolanda per una settimana, basta che la notte di Natale fosse al suo posto.", "143": "A Santo Stefano ha fatto il bagno in mare con gli altri, ed è tornato a casa con la tuta di Bruno. Era bella calda, e se l’è tenuta."}], "Tosca": ["la turista", "Sta all’albergo, e le storie del paese se le fa raccontare da tutti.", {"132": "A casa manda cartoline a puntate. Quella dell’armadio finiva con «continua sulla prossima».", "141": "Doveva ripartire dopo la Befana, e si è messa in tasca il 6 gennaio. Senza l’Epifania le feste non finiscono, quindi ha disfatto la valigia."}], "Vincenzo": ["quello dell’anagrafe", "Ha lavorato una vita in Comune, sa tutto di tutti e non sopporta le cose sbagliate.", {"103": "Ha nascosto la matita a Nunzio e ha rifatto i conti a tutto il negozio, uno per uno.", "127": "Quando Alfredo fa un cenno, si alza e gli gira la pagina del giornale.", "135": "Le carte dell’archivio le passa da sotto la porta, da quando Bruno l’ha rifatta troppo bassa.", "136": "Ha registrato i piccioni della piazza, e di cognome li ha chiamati tutti Colombo.", "141": "È in pensione, ma in Comune ci va lo stesso tutte le mattine. Dice che per rimettere un giorno sul calendario ci vuole la domanda.", "142": "La notte di Natale ha aperto la porta in pigiama, e davanti c’erano san Giuseppe, la Madonna e l’asino. Ha chiesto dove doveva firmare."}]},NOMI_G=Object.keys(GENTE),risoltoN=n=>S.fatti[n]==='risolto',nomeG=n=>n==='Primo'?'don Primo':n,usciti=()=>[...SETT,...D.dieci,...D.bonus];
 const volteG=n=>usciti().filter(c=>risoltoN(c.num)&&c.persone.includes(n)).length;
 const fattiG=n=>Object.entries(GENTE[n][2]).filter(([k])=>per(+k)),noti=n=>fattiG(n).filter(([k])=>risoltoN(k));
