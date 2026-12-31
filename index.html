@@ -888,7 +888,6 @@ const quando = {
   },
   
   casoAperto(c) {
-    riletturaAperta(c);
     tastoMusica(c);
     avviaMusica(c.luogo);
     cadeFesta(c);
@@ -919,7 +918,7 @@ const quando = {
   
   raccontoScritto(c) {
     legaVoto(c);
-    riletturaScritta(c);
+    riletturaScritta();
   },
   
   
@@ -986,6 +985,8 @@ const chiedi = {
   
   personaDi: h => NOMI_G.find(n => h === 'gente-' + n[0]),
   conosciuta: p => ceQuaderno() && conosciuto(p),
+  
+  ritornoDalCaso: h => h === 'voti' ? [h, 'ai casi da votare'] : h ? [h, 'alla pagina di ' + nomeG(chiedi.personaDi(h))] : null,
   suoniTolti: () => muto(),
   
   tastiDelVoto: c => pezzoVoto(c),
@@ -1402,7 +1403,7 @@ const linguette = () => `<div class="tabs" role="tablist">${LINGUETTE.map(([i, t
 function paginaCaso(g) {
   const c = g.caso;
   const numero = D.dieci.includes(c) ? `<i>${D.dieci.indexOf(c) + 1}</i>` : '';
-  return testa(numero + c.titolo, ['cartoline', 'alla tua posta']) + [
+  return testa(numero + c.titolo, chiedi.ritornoDalCaso(cima()?.h) || ['cartoline', 'alla tua posta']) + [
     '<div class="conT">' + foglioCartolina(c),
     foglioGioca(g),
     foglioRegole(c),
@@ -1635,8 +1636,12 @@ function apri(c) {
 }
 let alRitorno = () => {};
 let ultimo = 0;
-let tornaA = 0;
+let strada = [];
+let passoOra = 0;
+let venivaDa = '';
 let posto = null;
+const cima = () => strada.at(-1);
+const tornaA = () => cima()?.num || 0;
 const freccia = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f5e66" stroke-width="3" '
   + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
   + '<path d="M15 5l-7 7 7 7"/></svg>';
@@ -1689,9 +1694,10 @@ const VISTE = {
   },
   
   come() {
-    return testa('Come si gioca', tornaA ? ['caso-' + tornaA, 'al caso'] : ['home', 'alla pagina iniziale'])
+    const n = tornaA();
+    return testa('Come si gioca', n ? ['caso-' + n, 'al caso'] : ['home', 'alla pagina iniziale'])
       + `<div class="come">${$('come').innerHTML}</div>`
-      + `<a class="gr" href="#caso-${tornaA || D.dieci[0].num}">${tornaA ? 'Torna al caso' : 'Prova il primo caso'}</a>`
+      + `<a class="gr" href="#caso-${n || D.dieci[0].num}">${n ? 'Torna al caso' : 'Prova il primo caso'}</a>`
       + `<a class="gr due" href="#regole">Leggi tutte le regole</a>`;
   },
   regole() {
@@ -1728,21 +1734,46 @@ function contaVista(h, c) {
   segnala('vista', { dove, titolo: c ? 'Caso «' + nomeCaso(c) + '»' : TITOLI[dove] || dove });
 }
 const giro = h => /^gente/.test(h) ? 'gente' : /^(come|regole)$/.test(h) ? 'come' : '';
+const siTorna = (da, h, c) => da === 'caso' ? h !== 'regole' && giro(h) : c && /^(gente-|voti$)/.test(da);
+function contaPasso() {
+  const prima = passoOra;
+  passoOra = history.state?.passo || prima + 1;
+  if (!history.state?.passo) history.replaceState({ ...history.state, passo: passoOra }, '');
+  return passoOra - prima;
+}
+function vaAvanti(da, h, c, passo) {
+  if (siTorna(da, h, c)) {
+    const caso = da === 'caso' && { num: ultimo, tab: $('pag').dataset.tab };
+    strada.push({ h: caso ? 'caso-' + ultimo : da, passo, da: venivaDa, y: scrollY, ...caso });
+  } else if (!giro(h) || giro(da) !== giro(h)) strada = [];
+}
 function ricordaDaDove(da, h, c) {
-  if (da === 'caso' && h !== 'regole' && giro(h)) tornaA = ultimo;
-  else if (!giro(h) || giro(da) !== giro(h)) tornaA = 0;
+  const prima = passoOra;
+  const spostati = contaPasso();
+  if (spostati > 0) vaAvanti(da, h, c, prima);
+  if (spostati < 0) {
+    posto = strada.find(x => x.passo === passoOra);
+    strada = strada.filter(x => x.passo < passoOra);
+  }
   if (c) ultimo = c.num;
 }
-function segnaPosto(da) {
-  if (da === 'caso') posto = { num: ultimo, tab: $('pag').dataset.tab, y: scrollY };
+function tornaIndietro(e) {
+  const a = e.target.closest('.ind,.gr,.ai-voti');
+  if (!cima() || a?.hash !== '#' + cima().h || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  history.go(cima().passo - passoOra);
 }
 function apriPoi(dove) {
-  tornaA = dove.num;
   posto = dove;
 }
-const postoDi = c => c && c.num === tornaA && posto?.num === tornaA ? posto : null;
+function postoDi(h) {
+  const p = posto?.h === h ? posto : null;
+  posto = null;
+  venivaDa = p?.da ?? document.body.dataset.v;
+  return p;
+}
 function rimettiAlPosto({ tab, y, su }) {
-  $('t-' + tab).click();
+  if (tab) $('t-' + tab).click();
   if (su) $(su).scrollIntoView({ block: 'center' });
   else scrollTo(0, y);
 }
@@ -1780,11 +1811,10 @@ function vai() {
   const h = location.hash.slice(1) || 'home';
   const m = h.match(/^caso-(\d+)$/);
   const c = m && per(+m[1]);
-  const da = document.body.dataset.v;
   contaVista(h, c);
-  const prima = postoDi(c);
-  segnaPosto(da);
-  ricordaDaDove(da, h, c);
+  ricordaDaDove(document.body.dataset.v, h, c);
+  const prima = postoDi(h);
+  const da = venivaDa;
   if (chiedi.premioAvuto(h)) return mostraPremio(h, da);
   const p = chiedi.personaDi(h);
   const chi = p && chiedi.conosciuta(p) ? p : null;
@@ -1795,7 +1825,8 @@ function vai() {
   document.body.dataset.v = pagina;
   disegnaPagina(h, c, chi, da);
   if (pagina === 'cartoline') quando.postaScritta(da);
-  else if (prima) rimettiAlPosto(prima);
+  
+  else if (prima) queueMicrotask(() => rimettiAlPosto(prima));
   else scrollTo(0, 0);
 }
 const inFondo = () => $('giu').classList.toggle('via-di-qui', scrollY + innerHeight >= document.documentElement.scrollHeight - 40);
@@ -1810,6 +1841,7 @@ function avvio() {
   addEventListener('keydown', e => {
     if (e.key === 'Escape') viaVinto();
   });
+  $('pag').addEventListener('click', tornaIndietro);
   $('giu').onclick = () => scrollBy({
     top: innerHeight * .8,
     behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth',
@@ -2475,7 +2507,7 @@ function votoDato(c) {
   const frase = fraseDi(S.posta.voti[c.num].f);
   return `<div class="dato"><span>Hai votato <b class="${v}${S.posta.vite === c.num ? ' storto' : ''}">${salita(v)}${v}</b></span><button id="cambia-voto">Cambia</button></div>`
     + (frase ? dettaDa(frase) + sottoLaFrase(frase.chi) : '<div class="grazie">Grazie!</div>')
-    + (rileggo === c.num ? '<a class="gr due" href="#voti">Torna ai casi da votare</a>' : '');
+    + (rileggo() ? '<a class="gr due" href="#voti">Torna ai casi da votare</a>' : '');
 }
 const pezzoVoto = c => !votoAperto() && !votoDi(c) ? '' : `<div id="voto"${votoDi(c) ? ' class="votato"' : ''}>${votoDi(c) ? votoDato(c) : domandaVoto(c)}</div>`;
 function staPerVotare() {
@@ -2755,7 +2787,7 @@ function tiHaDetto(chi) {
 const restaDaSapere = chi => fattiG(chi).length > noti(chi).length || scoperte(chi).length < SOGLIE.length;
 const postoVuoto = chi => restaDaSapere(chi) ? '<p class="q-posto q-mano">…qui c’è ancora posto.</p>' : '';
 let soloDelCaso = 0;
-const conosciutiDelCaso = () => tornaA ? per(tornaA).persone.filter(conosciuto) : [];
+const conosciutiDelCaso = () => tornaA() ? per(tornaA()).persone.filter(conosciuto) : [];
 function vicini(chi) {
   const l = conosciutiDelCaso();
   return l.includes(chi) && l.length > 1 ? l : NOMI_G.filter(conosciuto);
@@ -2770,10 +2802,10 @@ function sfoglia(chi) {
   };
   return `<nav class="q-sfoglia" aria-label="Le altre pagine">${a(-1)}${a(1)}</nav>`;
 }
-const tornaAlCaso = () => tornaA ? `<a class="gr" href="#caso-${tornaA}">Torna al caso</a>` : '';
+const tornaAlCaso = () => tornaA() ? `<a class="gr" href="#caso-${tornaA()}">Torna al caso</a>` : '';
 const TITOLO_Q = 'Il quaderno di Loredana';
 function paginaPersona(chi, da) {
-  const su = da === 'caso' ? ['caso-' + tornaA, 'al caso'] : ['gente', 'all’indice del quaderno'];
+  const su = da === 'caso' && tornaA() ? ['caso-' + tornaA(), 'al caso'] : ['gente', 'all’indice del quaderno'];
   const nuovi = daLeggere(chi);
   return testa(TITOLO_Q, su) + `<div class="quaderno" id="pagina-q"><div class="q-testa"><span class="q-foto">${viso(chi)}</span>`
     + `<h2>${nomeIntero(chi)}<small>${GENTE[chi][0]}</small></h2></div>${anagrafe(chi)}${mania(chi)}${segni(chi)}`
@@ -2791,7 +2823,7 @@ function legaPagina(da) {
   tastoSfoglia = '';
   
   const nuovo = P.querySelector('.q-storia.nuovo') || P.querySelector('.q-app.nuovo');
-  const dove = sulNuovo ? nuovo || [...P.querySelectorAll('.q-storia')].at(-1) : da === 'caso' && risoltoN(tornaA) ? nuovo : null;
+  const dove = sulNuovo ? nuovo || [...P.querySelectorAll('.q-storia')].at(-1) : da === 'caso' && risoltoN(tornaA()) ? nuovo : null;
   
   if (dove) queueMicrotask(() => dove.scrollIntoView({ block: 'center' }));
   sulNuovo = false;
@@ -2815,9 +2847,9 @@ function indice() {
   return `<h2 class="q-mano">${titolo}</h2><ul class="q-elenco q-mano">${l.map(voceIndice).join('')}</ul>`;
 }
 VISTE.gente = () => {
-  if (soloDelCaso !== tornaA) soloDelCaso = 0;
+  if (soloDelCaso !== tornaA()) soloDelCaso = 0;
   primaApertura();
-  return testa(TITOLO_Q, tornaA ? ['caso-' + tornaA, 'al caso'] : ['home', 'alla pagina iniziale'])
+  return testa(TITOLO_Q, tornaA() ? ['caso-' + tornaA(), 'al caso'] : ['home', 'alla pagina iniziale'])
     + `<div class="quaderno" id="indice-q">${indice()}</div>${tornaAlCaso()}`;
 };
 function primaApertura() {
@@ -2829,7 +2861,7 @@ function quadernoDelCaso() {
   soloDelCaso = ultimo;
   location.hash = '#gente';
 }
-let rileggo = 0;
+const rileggo = () => cima()?.h === 'voti';
 const daVotare = () => usciti().filter(c => risoltoN(c.num) && completa(c) && !votoDi(c));
 const ordineDiSoluzione = c => S.presi[c.num]?.o || 0;
 const inAttesa = () => daVotare().sort((a, b) => ordineDiSoluzione(b) - ordineDiSoluzione(a));
@@ -2865,28 +2897,15 @@ function votaDallElenco(b) {
   if (frase) faParlare(frase, esce);
   else esce();
 }
-function riletturaAperta(c) {
-  if (rileggo !== c.num) return;
-  const indietro = $('pag').querySelector('.ind');
-  indietro.href = '#voti';
-  indietro.setAttribute('aria-label', 'Torna ai casi da votare');
-}
-function riletturaScritta(c) {
-  if (rileggo === c.num) $('racconto').insertAdjacentHTML('afterbegin', '<a class="ai-voti" href="#voti">‹ Torna ai casi da votare</a>');
+function riletturaScritta() {
+  if (rileggo()) $('racconto').insertAdjacentHTML('afterbegin', '<a class="ai-voti" href="#voti">‹ Torna ai casi da votare</a>');
 }
 function legaVoti(h) {
-  if (h === 'cartoline') rileggo = 0;
   if (h !== 'voti') return;
   for (const b of $('pag').querySelectorAll('[data-voto]')) b.onclick = () => votaDallElenco(b);
-  for (const a of $('pag').querySelectorAll('li>a')) {
-    a.onclick = () => {
-      rileggo = +a.hash.slice(6);
-      apriPoi({ num: rileggo, tab: 'esito', y: 0 });
-    };
-  }
+  for (const a of $('pag').querySelectorAll('li>a')) a.onclick = () => apriPoi({ h: a.hash.slice(1), tab: 'esito', y: 0 });
 }
 function invitoAVotare() {
-  rileggo = 0;
   const n = daVotare().length;
   $('voti-casa')?.remove();
   if (!n || !tuttoAperto()) return;
@@ -3023,12 +3042,12 @@ const presentaSabato = () => presenta('sabato', 'Iolanda',
   { bersaglio: inPagina('#gioca') });
 const CASA = /^home$/;
 const CASA_O_POSTA = /^(home|cartoline)$/;
-const QUADERNO = /^gente/;
+const UNA_PAGINA = /^gente-/;
 const CASA_O_QUADERNO = /^(home$|gente)/;
 const LA_FILA = [
   { nome: 'posta', dove: CASA, tocca: () => mie().length > 0 && !visto('posta'), fa: () => presentaPosta(mie()[0], '#posta-casa a') },
   { nome: 'quaderno', dove: CASA_O_QUADERNO, tocca: () => !visto('quaderno') && (mie().length >= 5 || ceQuaderno()), fa: presentaQuaderno },
-  { nome: 'vincenzo', dove: QUADERNO, tocca: () => visto('quaderno') && !visto('vincenzo'), fa: presentaAnagrafe },
+  { nome: 'vincenzo', dove: UNA_PAGINA, tocca: () => visto('quaderno') && !visto('vincenzo'), fa: presentaAnagrafe },
   { nome: 'fulvio', dove: CASA_O_POSTA, tocca: () => mie().length >= 6 && !visto('fulvio'), fa: () => presentaFulvio() },
   { nome: 'sabato', dove: CASA, tocca: () => !visto('sabato') && !!primoSabato(), fa: presentaSabato },
   { nome: 'mazzo', dove: CASA, tocca: () => altroPacco() && !visto('mazzo'), fa: () => portaIlPacco('mazzo') },
